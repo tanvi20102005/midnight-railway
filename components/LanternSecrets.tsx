@@ -30,13 +30,24 @@ export function LanternOverlay({
   if (lightsOn) return null;
 
   return (
-    <div
-      className="lantern-overlay"
-      aria-hidden="true"
-      style={{
-        background: `radial-gradient(circle 210px at ${lanternPos.x}px ${lanternPos.y}px, rgba(18, 9, 12, 0.04) 0%, rgba(18, 9, 12, 0.56) 55%, rgba(8, 4, 6, 0.88) 100%)`,
-      }}
-    />
+    <>
+      {/* 38% dark tint behind main content so all UI keeps >= 4.5:1 contrast */}
+      <div
+        className="lantern-tint"
+        aria-hidden="true"
+        style={{
+          background: `radial-gradient(circle var(--lantern-r, 220px) at ${lanternPos.x}px ${lanternPos.y}px, rgba(245, 165, 55, 0.14) 0%, rgba(245, 158, 11, 0.05) 48%, rgba(8, 4, 6, 0.38) 100%)`,
+        }}
+      />
+      {/* Subtle warm amber lantern glow */}
+      <div
+        className="lantern-glow"
+        aria-hidden="true"
+        style={{
+          background: `radial-gradient(circle var(--lantern-r, 220px) at ${lanternPos.x}px ${lanternPos.y}px, rgba(245, 175, 65, 0.1) 0%, rgba(245, 158, 11, 0.03) 50%, transparent 100%)`,
+        }}
+      />
+    </>
   );
 }
 
@@ -51,10 +62,11 @@ interface HiddenSecretsProps {
 
 function isNearLantern(
   el: HTMLElement | null,
-  pos: LanternPos,
-  radius = 185
+  pos: LanternPos
 ): boolean {
   if (!el) return false;
+  const radius =
+    typeof window !== "undefined" && window.innerWidth <= 600 ? 160 : 220;
   const rect = el.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;

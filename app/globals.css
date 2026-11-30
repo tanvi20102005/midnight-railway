@@ -519,11 +519,42 @@ body::after {
 }
 
 /* ── Lantern overlay & hidden secrets ──────────────────────── */
-.lantern-overlay {
+:root {
+  --lantern-r: 220px;
+}
+@media (max-width: 600px) {
+  :root {
+    --lantern-r: 160px;
+  }
+}
+
+.lantern-tint {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lantern-glow {
   position: fixed;
   inset: 0;
   z-index: 40;
   pointer-events: none;
+}
+
+.lantern-hint {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-amber);
+  letter-spacing: 0.05em;
+  text-align: center;
+  min-height: 1.3em;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.lantern-hint.is-visible {
+  opacity: 0.95;
 }
 
 .clue-status-bar {

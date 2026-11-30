@@ -101,8 +101,9 @@ export default function StationClient() {
     Number(clues.clock) + Number(clues.timetable) + Number(clues.wall);
   const is1147Unlocked = cluesCount === 3;
 
-  // Lantern coordinates (smoothed via rAF)
+  // Lantern coordinates (smoothed via rAF) & hint visibility
   const [lanternPos, setLanternPos] = useState<LanternPos>({ x: 320, y: 260 });
+  const [showLanternHint, setShowLanternHint] = useState(true);
   const targetPosRef = useRef<LanternPos>({ x: 320, y: 260 });
   const currentPosRef = useRef<LanternPos>({ x: 320, y: 260 });
   const timersRef = useRef<number[]>([]);
@@ -115,7 +116,7 @@ export default function StationClient() {
     };
   }, []);
 
-  // Pointer, touch, and arrow-key lantern movement + smooth rAF easing
+  // Pointer, touch (offset above finger), and arrow-key lantern movement + hint auto-fade
   useEffect(() => {
     if (lightsOn || stage === "ended") return;
 
@@ -124,16 +125,28 @@ export default function StationClient() {
     targetPosRef.current = { x: initX, y: initY };
     currentPosRef.current = { x: initX, y: initY };
 
-    const handlePointerMove = (e: PointerEvent) => {
-      targetPosRef.current = { x: e.clientX, y: e.clientY };
+    const hintTimer = window.setTimeout(() => {
+      setShowLanternHint(false);
+    }, 5000);
+
+    const dismissHint = () => {
+      setShowLanternHint((prev) => (prev ? false : prev));
     };
 
-    const handleTouchMove = (e: TouchEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return; // handled by touch listeners with upward offset
+      targetPosRef.current = { x: e.clientX, y: e.clientY };
+      dismissHint();
+    };
+
+    const handleTouch = (e: TouchEvent) => {
       if (e.touches[0]) {
+        // Offset light 64px above the finger so it isn't hidden under the thumb
         targetPosRef.current = {
           x: e.touches[0].clientX,
-          y: e.touches[0].clientY,
+          y: Math.max(0, e.touches[0].clientY - 64),
         };
+        dismissHint();
       }
     };
 
@@ -155,18 +168,20 @@ export default function StationClient() {
       if (next) {
         e.preventDefault();
         targetPosRef.current = next;
+        dismissHint();
       }
     };
 
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("touchmove", handleTouchMove, { passive: true });
+    window.addEventListener("touchstart", handleTouch, { passive: true });
+    window.addEventListener("touchmove", handleTouch, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
 
     let rafId = 0;
     const tick = () => {
       const cur = currentPosRef.current;
       const tgt = targetPosRef.current;
-      const ease = prefersReduced ? 1 : 0.16;
+      const ease = prefersReduced ? 1 : 0.14;
       const nx = cur.x + (tgt.x - cur.x) * ease;
       const ny = cur.y + (tgt.y - cur.y) * ease;
 
@@ -179,9 +194,11 @@ export default function StationClient() {
     rafId = requestAnimationFrame(tick);
 
     return () => {
+      clearTimeout(hintTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("touchstart", handleTouch);
+      window.removeEventListener("touchmove", handleTouch);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [lightsOn, prefersReduced, stage]);
@@ -366,6 +383,15 @@ export default function StationClient() {
       ) : (
         /* ── Station clock, clues, secrets, board, announcements ─ */
         <>
+          {!lightsOn && (
+            <p
+              className={`lantern-hint${showLanternHint ? " is-visible" : ""}`}
+              aria-hidden={!showLanternHint}
+            >
+              Move your light to look around
+            </p>
+          )}
+
           <div className="clue-status-bar" role="status" aria-live="polite">
             <span className={`clue-pill${is1147Unlocked ? " is-complete" : ""}`}>
               Clues {cluesCount}/3
