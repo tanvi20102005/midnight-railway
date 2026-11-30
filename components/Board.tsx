@@ -3,23 +3,22 @@
 /**
  * components/Board.tsx
  *
- * The full departure board with 5 rows:
- *   Row 1   — visitor's typed path + CANCELLED
- *   Rows 2-4 — ghost trains, all CANCELLED
- *   Row 5   — 11:47 | ▒▒▒▒▒▒▒ (smudged) | BOARDING  ← not clickable yet
+ * The full departure board with 5 interactive button rows:
+ *   Row 1    — visitor's typed path + CANCELLED
+ *   Rows 2-4 — ghost trains, all CANCELLED (each with a varied kind message)
+ *   Row 5    — 11:47 | ▒▒▒▒▒▒▒▒ (flips to HOME on activate) | BOARDING
  *
  * Accessibility:
+ *   - Every row is a native <button type="button"> (Enter/Space + focus ring)
  *   - aria-label on the board section
  *   - aria-live="polite" plain-text visually-hidden duplicate
- *     so screen readers get the full board content
- *   - Each interactive row has tabIndex=0 + onKeyDown Enter/Space
  *
  * Responsive:
  *   - Long paths truncated to MAX_DEST chars before display
  *   - Board cells never overflow at 360px (overflow: hidden on .board-dest)
  *
  * Reduced-motion:
- *   - SplitFlapRow passes animate=false → static text, no flips
+ *   - SplitFlapRow passes animate=false -> static text, no flips
  */
 
 import { useReducedMotion } from "motion/react";
@@ -34,8 +33,9 @@ interface TrainRow {
   time: string;
   destination: string;
   status: TrainStatus;
-  isSmudged?: boolean;      // Row 5 — destination hidden with ▒ characters
-  isInteractive?: boolean;  // Row 5 — will be clickable in Step 5
+  isSmudged?: boolean;
+  is1147?: boolean;
+  wrongMessage?: string;
   id: string;
 }
 
@@ -43,54 +43,107 @@ interface TrainRow {
 const MAX_DEST = 18; // maximum destination chars before truncation
 
 function truncatePath(path: string, max: number): string {
-  // Strip leading slash for display, then truncate
   const stripped = path.replace(/^\//, "") || "UNKNOWN";
   return stripped.length > max ? stripped.slice(0, max - 1) + "…" : stripped;
 }
 
 const GHOST_TRAINS: Omit<TrainRow, "id">[] = [
-  { time: "23:14", destination: "OLD HOME",           status: "CANCELLED" },
-  { time: "00:03", destination: "LOST AND FOUND",     status: "CANCELLED" },
-  { time: "02:49", destination: "PAGE THAT NEVER WAS",status: "CANCELLED" },
+  {
+    time: "23:14",
+    destination: "OLD HOME",
+    status: "CANCELLED",
+    wrongMessage:
+      "That train was cancelled a long time ago. Try another platform.",
+  },
+  {
+    time: "00:03",
+    destination: "LOST AND FOUND",
+    status: "CANCELLED",
+    wrongMessage:
+      "Nothing leaves from that platform anymore. Check the board again.",
+  },
+  {
+    time: "02:49",
+    destination: "PAGE THAT NEVER WAS",
+    status: "CANCELLED",
+    wrongMessage:
+      "That train never existed, even on paper. Look for one that's still boarding.",
+  },
 ];
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
-function StatusBadge({ status }: { status: TrainStatus }) {
+function StatusBadge({
+  status,
+  pulsing,
+}: {
+  status: TrainStatus;
+  pulsing?: boolean;
+}) {
   const cls =
     status === "CANCELLED"
       ? "board-status status-cancelled"
       : status === "DELAYED"
       ? "board-status status-delayed"
-      : "board-status status-boarding";
+      : `board-status status-boarding${pulsing ? " is-pulsing" : ""}`;
   return <span className={cls}>{status}</span>;
 }
 
 // ─── Single board row ────────────────────────────────────────────────────────
-function BoardRow({ row, animate }: { row: TrainRow; animate: boolean }) {
-  const isInteractive = row.isInteractive ?? false;
+function BoardRow({
+  row,
+  animate,
+  is1147Activated,
+  onActivate1147,
+  onWrongTrainClick,
+}: {
+  row: TrainRow;
+  animate: boolean;
+  is1147Activated: boolean;
+  onActivate1147: () => void;
+  onWrongTrainClick: (message: string) => void;
+}) {
+  const is1147 = row.is1147 ?? false;
+  const showRevealedHome = is1147 && is1147Activated;
+
+  const ariaLabel = is1147
+    ? showRevealedHome
+      ? `Train at ${row.time} — HOME — ${row.status}`
+      : `Train at ${row.time} — destination unknown — ${row.status}`
+    : `Train at ${row.time} — ${row.destination} — ${row.status}`;
+
+  const handleClick = () => {
+    if (is1147) {
+      if (!is1147Activated) {
+        onActivate1147();
+      }
+    } else if (row.wrongMessage) {
+      onWrongTrainClick(row.wrongMessage);
+    }
+  };
 
   return (
-    <div
-      className={`board-row${isInteractive ? " interactive" : ""}`}
-      tabIndex={isInteractive ? 0 : undefined}
-      role={isInteractive ? "button" : undefined}
-      aria-label={
-        isInteractive
-          ? `Train at ${row.time} — destination unknown — BOARDING`
-          : undefined
-      }
+    <button
+      type="button"
+      className={`board-row ${is1147 ? "interactive" : "wrong-row"}`}
+      aria-label={ariaLabel}
       id={`row-${row.id}`}
+      onClick={handleClick}
     >
       {/* Time */}
       <span className="board-time">{row.time}</span>
 
-      {/* Destination — smudged or SplitFlap */}
-      {row.isSmudged ? (
+      {/* Destination — smudged, revealed HOME flip, or SplitFlap */}
+      {row.isSmudged && !showRevealedHome ? (
         <span className="board-dest" aria-hidden="true">
-          <span className="smudge" aria-label="Unknown destination">
-            ▒▒▒▒▒▒▒▒
-          </span>
+          <span className="smudge">▒▒▒▒▒▒▒▒</span>
         </span>
+      ) : showRevealedHome ? (
+        <SplitFlapRow
+          text="HOME"
+          initialText="▒▒▒▒▒▒▒▒"
+          maxChars={MAX_DEST}
+          animate={animate}
+        />
       ) : (
         <SplitFlapRow
           text={row.destination}
@@ -100,8 +153,8 @@ function BoardRow({ row, animate }: { row: TrainRow; animate: boolean }) {
       )}
 
       {/* Status */}
-      <StatusBadge status={row.status} />
-    </div>
+      <StatusBadge status={row.status} pulsing={showRevealedHome} />
+    </button>
   );
 }
 
@@ -109,9 +162,20 @@ function BoardRow({ row, animate }: { row: TrainRow; animate: boolean }) {
 interface BoardProps {
   /** The visitor's typed pathname (from usePathname) */
   pathname: string;
+  /** Whether the 11:47 train has been activated */
+  is1147Activated: boolean;
+  /** Called when the 11:47 row is activated */
+  onActivate1147: () => void;
+  /** Called when any cancelled/ghost train row is clicked */
+  onWrongTrainClick: (message: string) => void;
 }
 
-export default function Board({ pathname }: BoardProps) {
+export default function Board({
+  pathname,
+  is1147Activated,
+  onActivate1147,
+  onWrongTrainClick,
+}: BoardProps) {
   const prefersReduced = useReducedMotion();
   const shouldAnimate = !prefersReduced;
 
@@ -124,15 +188,17 @@ export default function Board({ pathname }: BoardProps) {
       time: "??:??",
       destination: userDest,
       status: "CANCELLED",
+      wrongMessage:
+        "That route isn't on any map. Maybe the 11:47 is still running.",
     },
     ...GHOST_TRAINS.map((t, i) => ({ ...t, id: `ghost-${i}` })),
     {
       id: "1147",
       time: "11:47",
-      destination: "▒▒▒▒▒▒▒▒",
+      destination: is1147Activated ? "HOME" : "▒▒▒▒▒▒▒▒",
       status: "BOARDING",
       isSmudged: true,
-      isInteractive: true,
+      is1147: true,
     },
   ];
 
@@ -140,13 +206,12 @@ export default function Board({ pathname }: BoardProps) {
   const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (prefersReduced) return; // skip animation for reduced-motion users
+    if (prefersReduced) return;
     if (!boardRef.current) return;
 
     const rowEls = boardRef.current.querySelectorAll(".board-row");
     if (!rowEls.length) return;
 
-    // Start rows invisible and shifted down
     motionAnimate(
       Array.from(rowEls),
       { opacity: [0, 1], y: [12, 0] },
@@ -161,7 +226,7 @@ export default function Board({ pathname }: BoardProps) {
   // ── Accessible plain-text duplicate (aria-live) ────────────────────────
   const plainText = rows
     .map((r) =>
-      r.isSmudged
+      r.isSmudged && !is1147Activated
         ? `${r.time} — Unknown destination — ${r.status}`
         : `${r.time} — ${r.destination} — ${r.status}`
     )
@@ -169,10 +234,6 @@ export default function Board({ pathname }: BoardProps) {
 
   return (
     <>
-      {/*
-        Visually hidden, aria-live region.
-        Screen readers announce this; sighted users see the visual board.
-      */}
       <p
         aria-live="polite"
         aria-atomic="true"
@@ -186,6 +247,7 @@ export default function Board({ pathname }: BoardProps) {
         aria-label="Departure board"
         aria-describedby="board-sr-text"
         id="departure-board"
+        style={{ width: "100%" }}
       >
         <div className="board-panel" ref={boardRef}>
           {/* Column headers */}
@@ -197,7 +259,14 @@ export default function Board({ pathname }: BoardProps) {
 
           {/* Train rows */}
           {rows.map((row) => (
-            <BoardRow key={row.id} row={row} animate={shouldAnimate} />
+            <BoardRow
+              key={row.id}
+              row={row}
+              animate={shouldAnimate}
+              is1147Activated={is1147Activated}
+              onActivate1147={onActivate1147}
+              onWrongTrainClick={onWrongTrainClick}
+            />
           ))}
         </div>
       </section>

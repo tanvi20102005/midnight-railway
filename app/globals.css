@@ -234,13 +234,20 @@ body::after {
 }
 
 .board-row {
+  width: 100%;
+  background: transparent;
+  border: none;
   border-bottom: 1px solid rgba(241,230,214,0.035);
+  color: inherit;
+  font: inherit;
+  text-align: left;
   min-height: 3.2rem;
   transition: background 0.18s;
 }
 .board-row:last-child { border-bottom: none; }
 
-.board-row.interactive {
+.board-row.interactive,
+.board-row.wrong-row {
   cursor: pointer;
 }
 .board-row.interactive:hover,
@@ -248,7 +255,13 @@ body::after {
   background: rgba(157,255,122,0.045);
   outline: none;
 }
-.board-row.interactive:focus-visible {
+.board-row.wrong-row:hover,
+.board-row.wrong-row:focus-visible {
+  background: rgba(255,92,97,0.045);
+  outline: none;
+}
+.board-row.interactive:focus-visible,
+.board-row.wrong-row:focus-visible {
   box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
@@ -282,6 +295,14 @@ body::after {
 .status-delayed   { color: var(--color-amber); }
 .status-boarding  { color: var(--color-phosphor); }
 
+@keyframes boarding-pulse {
+  0%, 100% { opacity: 1; text-shadow: 0 0 8px rgba(157,255,122,0.55); }
+  50%      { opacity: 0.35; text-shadow: none; }
+}
+.status-boarding.is-pulsing {
+  animation: boarding-pulse 0.45s ease-in-out infinite;
+}
+
 /* ── Smudge ─────────────────────────────────────────────────── */
 .smudge {
   font-family: var(--font-board);
@@ -307,15 +328,152 @@ body::after {
 /* ── Announcement ───────────────────────────────────────────── */
 .announcement {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--color-muted);
   text-align: center;
   line-height: 1.75;
   letter-spacing: 0.03em;
   max-width: 56ch;
+  width: 100%;
   padding: 0.75rem 1rem;
   border-top:    1px solid rgba(241,230,214,0.05);
   border-bottom: 1px solid rgba(241,230,214,0.05);
+  cursor: default;
+}
+
+/* ── Wall clock + clue ─────────────────────────────────────── */
+.wall-clock-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wall-clock-trigger {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.wall-clock-trigger:hover,
+.wall-clock-trigger:focus-visible {
+  background: rgba(241,230,214,0.04);
+}
+
+.wall-clock-time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+}
+
+.wall-clock-clue {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-text);
+  opacity: 0;
+  min-height: 1.3em;
+  text-align: center;
+  letter-spacing: 0.03em;
+  transition: opacity 0.2s ease;
+}
+.wall-clock-clue.is-visible {
+  opacity: 0.85;
+}
+
+/* ── Wrong-click feedback ──────────────────────────────────── */
+.wrong-train-feedback {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--color-accent);
+  text-align: center;
+  min-height: 1.4em;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+/* ── Train arrival sweep ───────────────────────────────────── */
+.train-arrival-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 500;
+  overflow: hidden;
+}
+
+.train-headlight-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 55vw;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(241, 230, 214, 0.12) 35%,
+    rgba(255, 245, 220, 0.52) 55%,
+    rgba(157, 255, 122, 0.25) 75%,
+    transparent 100%
+  );
+  filter: blur(18px);
+}
+
+/* ── Ending screen ─────────────────────────────────────────── */
+.ending-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  border: 1px solid rgba(157, 255, 122, 0.22);
+  background: rgba(13, 6, 8, 0.85);
+  border-radius: 4px;
+  width: 100%;
+  max-width: 36rem;
+}
+
+.ending-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-phosphor);
+}
+
+.ending-title {
+  font-family: var(--font-board);
+  font-size: clamp(1.75rem, 4.5vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-text);
+}
+
+.btn-home-large {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.85rem 2.2rem;
+  background: var(--color-phosphor);
+  color: var(--color-bg);
+  border: 2px solid var(--color-phosphor);
+  border-radius: 3px;
+  font-family: var(--font-board);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.15s, background 0.18s, color 0.18s;
+}
+.btn-home-large:hover,
+.btn-home-large:focus-visible {
+  background: transparent;
+  color: var(--color-phosphor);
 }
 
 /* ── Responsive: 360px viewport ─────────────────────────────── */

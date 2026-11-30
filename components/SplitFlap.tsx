@@ -36,18 +36,27 @@ function normalise(char: string): string {
 interface SplitFlapCharProps {
   /** The character to show */
   char: string;
+  /** Optional initial character to flip from on mount */
+  initialChar?: string;
   /** Position in row — sets CSS --sf-idx for stagger delay */
   index: number;
   /** Whether the flip animation should play */
   animate: boolean;
 }
 
-export function SplitFlapChar({ char, index, animate }: SplitFlapCharProps) {
+export function SplitFlapChar({
+  char,
+  initialChar,
+  index,
+  animate,
+}: SplitFlapCharProps) {
   const displayChar = normalise(char);
   const tileRef = useRef<HTMLSpanElement>(null);
 
   // Track whether we've already triggered the flip for this char value
-  const prevChar = useRef<string | null>(null);
+  const prevChar = useRef<string | null>(
+    initialChar !== undefined ? normalise(initialChar) : null
+  );
   const [isFlipping, setIsFlipping] = useState(false);
 
   useEffect(() => {
@@ -99,6 +108,8 @@ export function SplitFlapChar({ char, index, animate }: SplitFlapCharProps) {
 interface SplitFlapRowProps {
   /** Destination text to render */
   text: string;
+  /** Optional initial text to flip from on mount */
+  initialText?: string;
   /** Maximum characters to display — excess is silently truncated */
   maxChars?: number;
   /** If false (prefers-reduced-motion), render static text with no flips */
@@ -107,6 +118,7 @@ interface SplitFlapRowProps {
 
 export function SplitFlapRow({
   text,
+  initialText,
   maxChars = 20,
   animate,
 }: SplitFlapRowProps) {
@@ -117,6 +129,10 @@ export function SplitFlapRow({
   // Pad / truncate to maxChars, convert to uppercase
   const normalised = text.toUpperCase().slice(0, maxChars);
   const padded = normalised.padEnd(maxChars, " ");
+  const initialPadded =
+    initialText !== undefined
+      ? initialText.toUpperCase().slice(0, maxChars).padEnd(maxChars, " ")
+      : undefined;
 
   return (
     <span className="board-dest" role="presentation">
@@ -124,6 +140,7 @@ export function SplitFlapRow({
         <SplitFlapChar
           key={i}
           char={ch}
+          initialChar={initialPadded?.[i]}
           index={i}
           animate={shouldAnimate}
         />

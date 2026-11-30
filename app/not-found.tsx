@@ -166,16 +166,18 @@ export default function NotFound() {
         </Suspense>
       </div>
 
-      {/* ── Announcement (always visible) ─────────────────────────── */}
-      <p
-        className="announcement"
-        role="status"
-        aria-live="polite"
-        style={{ marginTop: "auto" }}
-      >
-        Passengers who are lost may still be found. Please mind the gap
-        between where you are and where you meant to go.
-      </p>
+      {/* ── No-JS fallback announcement ───────────────────────────── */}
+      <noscript>
+        <p
+          className="announcement"
+          role="status"
+          aria-live="polite"
+          style={{ marginTop: "auto" }}
+        >
+          Passengers who are lost may still be found. Please mind the gap
+          between where you are and where you meant to go.
+        </p>
+      </noscript>
 
       {/* ── Footer ────────────────────────────────────────────────── */}
       <footer
