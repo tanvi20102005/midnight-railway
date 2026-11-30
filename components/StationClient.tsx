@@ -15,11 +15,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "motion/react";
 import Board from "./Board";
 import WallClock from "./WallClock";
 import Announcement from "./Announcement";
 import { stationSound } from "@/lib/stationSound";
+
+const Atmosphere = dynamic(() => import("./Atmosphere"), { ssr: false });
 
 type PuzzleStage = "board" | "flipping" | "arriving" | "ended";
 
@@ -126,6 +129,8 @@ export default function StationClient() {
 
   return (
     <>
+      <Atmosphere />
+
       {/* ── Typed-path display (above board) ──────────────────── */}
       {pathname && pathname !== "/" && (
         <p

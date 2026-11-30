@@ -490,6 +490,34 @@ body::after {
   outline-offset: 4px;
 }
 
+/* ── Three.js Atmosphere & Static Fallback ─────────────────── */
+@keyframes atmosphere-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.atmosphere-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: atmosphere-fade-in 0.9s ease forwards;
+}
+
+.atmosphere-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 65% 55% at 15% 12%,
+    rgba(241, 230, 214, 0.055) 0%,
+    rgba(241, 230, 214, 0.015) 45%,
+    transparent 75%
+  );
+}
+
 /* ── Sound toggle button ───────────────────────────────────── */
 .station-controls {
   display: flex;
