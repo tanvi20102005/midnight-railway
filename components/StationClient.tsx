@@ -15,7 +15,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "motion/react";
 import Board from "./Board";
@@ -362,10 +361,11 @@ function StationView({ pathname }: { pathname: string }) {
 
       {/* ── Always-visible Home button + Sound & Lantern controls ─ */}
       <div className="station-controls">
-        <Link href="/" className="btn-home" id="home-btn">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className="btn-home" id="home-btn">
           <HomeIcon />
           Take the last train home
-        </Link>
+        </a>
 
         <button
           type="button"
@@ -434,10 +434,11 @@ function StationView({ pathname }: { pathname: string }) {
           <p className="ending-eyebrow">Platform 11:47 · Arrived</p>
           <h2 className="ending-title">Last train home. Safe travels.</h2>
           <PersonalTicket pathname={pathname ?? "/"} />
-          <Link href="/" className="btn-home-large" id="ending-home-btn">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" className="btn-home-large" id="ending-home-btn">
             <HomeIcon />
             Take me home
-          </Link>
+          </a>
         </section>
       ) : (
         /* ── Station clock, clues, secrets, board, announcements ─ */

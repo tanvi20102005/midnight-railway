@@ -19,7 +19,6 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import StationClient from "@/components/StationClient";
 import StoryEyebrow from "@/components/StoryEyebrow";
@@ -127,9 +126,10 @@ export default function NotFound() {
           StationClient also renders one; this is the no-JS safety net.
         */}
         <noscript>
-          <Link href="/" className="btn-home">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" className="btn-home">
             ← Take the last train home
-          </Link>
+          </a>
         </noscript>
       </header>
 
@@ -152,9 +152,10 @@ export default function NotFound() {
         <Suspense
           fallback={
             /* Shown during SSR hydration — static home link */
-            <Link href="/" className="btn-home">
+            /* eslint-disable-next-line @next/next/no-html-link-for-pages */
+            <a href="/" className="btn-home">
               ← Take the last train home
-            </Link>
+            </a>
           }
         >
           <StationClient />
