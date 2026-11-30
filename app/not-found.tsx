@@ -28,6 +28,13 @@ export const metadata: Metadata = {
   description:
     "The page you were looking for isn't on this line. " +
     "Nothing is wrong with you. The station just lost it.",
+  openGraph: {
+    title: "404 — The Midnight Railway",
+    description:
+      "The page you were looking for isn't on this line. " +
+      "Nothing is wrong with you. The station just lost it.",
+    type: "website",
+  },
 };
 
 export default function NotFound() {
@@ -46,26 +53,7 @@ export default function NotFound() {
       }}
     >
       {/* ── Skip link (keyboard / screen reader) ──────────────────── */}
-      <a
-        href="#main-content"
-        style={{
-          position: "absolute",
-          top: "-100px",
-          left: "1rem",
-          padding: "0.5rem 1rem",
-          background: "var(--color-accent)",
-          color: "var(--color-bg)",
-          fontWeight: 700,
-          borderRadius: "2px",
-          zIndex: 9999,
-          transition: "top 0.2s",
-        }}
-        onFocus={
-          /* Bring into view on focus — using inline event (server strings work fine) */
-          undefined
-        }
-        className="focus:top-4"
-      >
+      <a href="#main-content" className="skip-link">
         Skip to content
       </a>
 

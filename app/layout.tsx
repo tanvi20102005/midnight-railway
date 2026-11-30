@@ -28,6 +28,13 @@ export const metadata: Metadata = {
   description:
     "The page you were looking for isn't on this line. " +
     "Nothing is wrong with you. The station just lost it.",
+  openGraph: {
+    title: "The Midnight Railway — 404",
+    description:
+      "The page you were looking for isn't on this line. " +
+      "Nothing is wrong with you. The station just lost it.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

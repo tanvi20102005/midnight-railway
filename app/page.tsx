@@ -9,6 +9,12 @@ export const metadata: Metadata = {
   title: "Station Lobby — The Midnight Railway",
   description:
     "Welcome to the Midnight Railway Station Lobby. Pick a line or look up a missing destination.",
+  openGraph: {
+    title: "Station Lobby — The Midnight Railway",
+    description:
+      "Welcome to the Midnight Railway Station Lobby. Pick a line or look up a missing destination.",
+    type: "website",
+  },
 };
 
 export default function Home() {
