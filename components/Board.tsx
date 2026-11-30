@@ -32,6 +32,7 @@ type TrainStatus = "CANCELLED" | "DELAYED" | "BOARDING";
 interface TrainRow {
   time: string;
   destination: string;
+  fullDestination?: string;
   status: TrainStatus;
   isSmudged?: boolean;
   is1147?: boolean;
@@ -40,11 +41,12 @@ interface TrainRow {
 }
 
 // ─── Board config ────────────────────────────────────────────────────────────
-const MAX_DEST = 18; // maximum destination chars before truncation
+const MAX_DEST = 20; // fits "PAGE THAT NEVER WAS" (19 chars) without truncation
 
-function truncatePath(path: string, max: number): string {
+function truncatePath(path: string, max: number): { display: string; full: string } {
   const stripped = path.replace(/^\//, "") || "UNKNOWN";
-  return stripped.length > max ? stripped.slice(0, max - 1) + "…" : stripped;
+  const display = stripped.length > max ? stripped.slice(0, max - 1) + "…" : stripped;
+  return { display, full: stripped };
 }
 
 const GHOST_TRAINS: Omit<TrainRow, "id">[] = [
@@ -180,13 +182,14 @@ export default function Board({
   const shouldAnimate = !prefersReduced;
 
   // Build row list
-  const userDest = truncatePath(pathname, MAX_DEST);
+  const { display: userDest, full: fullUserDest } = truncatePath(pathname, MAX_DEST);
 
   const rows: TrainRow[] = [
     {
       id: "user",
       time: "??:??",
       destination: userDest,
+      fullDestination: fullUserDest,
       status: "CANCELLED",
       wrongMessage:
         "That route isn't on any map. Maybe the 11:47 is still running.",
@@ -228,7 +231,7 @@ export default function Board({
     .map((r) =>
       r.isSmudged && !is1147Activated
         ? `${r.time} — Unknown destination — ${r.status}`
-        : `${r.time} — ${r.destination} — ${r.status}`
+        : `${r.time} — ${r.fullDestination ?? r.destination} — ${r.status}`
     )
     .join(". ");
 
@@ -249,7 +252,7 @@ export default function Board({
         id="departure-board"
         style={{ width: "100%" }}
       >
-        <div className="board-panel" ref={boardRef}>
+        <div className="board-panel station-flicker" ref={boardRef}>
           {/* Column headers */}
           <div className="board-header" role="row" aria-hidden="true">
             <span>Time</span>

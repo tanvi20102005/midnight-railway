@@ -52,7 +52,7 @@ export default function WallClock() {
           height="76"
           viewBox="0 0 100 100"
           aria-hidden="true"
-          className="wall-clock-svg"
+          className="wall-clock-svg station-flicker"
         >
           {/* Outer bezel */}
           <circle

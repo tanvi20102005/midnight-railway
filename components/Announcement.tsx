@@ -11,7 +11,7 @@
  */
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const ANNOUNCEMENTS = [
   "Passengers who are lost may still be found.",
@@ -21,15 +21,26 @@ const ANNOUNCEMENTS = [
 
 const ROTATE_INTERVAL_MS = 8000;
 
-export default function Announcement() {
+interface AnnouncementProps {
+  /** Called each time the announcement rotates to a new line */
+  onRotate?: () => void;
+}
+
+export default function Announcement({ onRotate }: AnnouncementProps) {
   const prefersReduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const onRotateRef = useRef(onRotate);
+
+  useEffect(() => {
+    onRotateRef.current = onRotate;
+  }, [onRotate]);
 
   useEffect(() => {
     if (paused) return;
     const id = setInterval(() => {
       setIndex((prev) => (prev + 1) % ANNOUNCEMENTS.length);
+      onRotateRef.current?.();
     }, ROTATE_INTERVAL_MS);
     return () => clearInterval(id);
   }, [paused]);

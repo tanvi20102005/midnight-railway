@@ -183,9 +183,8 @@ export default function NotFound() {
       <footer
         style={{
           fontFamily: "var(--font-mono)",
-          fontSize: "0.65rem",
+          fontSize: "0.7rem",
           color: "var(--color-muted)",
-          opacity: 0.45,
           letterSpacing: "0.08em",
           textAlign: "center",
         }}
