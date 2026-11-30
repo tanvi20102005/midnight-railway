@@ -42,7 +42,7 @@ export default function NotFound() {
         alignItems: "center",
         padding: "3.5rem 1rem 4rem",
         gap: "2rem",
-        zIndex: 2,
+        zIndex: 10,
       }}
     >
       {/* ── Skip link (keyboard / screen reader) ──────────────────── */}

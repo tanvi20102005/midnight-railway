@@ -104,6 +104,8 @@ export default function StationClient() {
   // Lantern coordinates (smoothed via rAF) & hint visibility
   const [lanternPos, setLanternPos] = useState<LanternPos>({ x: 320, y: 260 });
   const [showLanternHint, setShowLanternHint] = useState(true);
+  const [isIdle, setIsIdle] = useState(false);
+  const [idleFlicker, setIdleFlicker] = useState(false);
   const targetPosRef = useRef<LanternPos>({ x: 320, y: 260 });
   const currentPosRef = useRef<LanternPos>({ x: 320, y: 260 });
   const timersRef = useRef<number[]>([]);
@@ -203,6 +205,47 @@ export default function StationClient() {
     };
   }, [lightsOn, prefersReduced, stage]);
 
+  // 20-second idle check: flicker lights once and show "Are you still there?"
+  useEffect(() => {
+    if (stage === "ended") return;
+
+    let idleTimer = 0;
+    let flickerTimer = 0;
+
+    const armIdle = () => {
+      clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        setIsIdle(true);
+        if (!prefersReduced) {
+          setIdleFlicker(true);
+          flickerTimer = window.setTimeout(() => {
+            setIdleFlicker(false);
+          }, 700);
+        }
+      }, 20000);
+    };
+
+    const onActivity = () => {
+      setIsIdle((prev) => (prev ? false : prev));
+      armIdle();
+    };
+
+    armIdle();
+    window.addEventListener("pointermove", onActivity, { passive: true });
+    window.addEventListener("touchstart", onActivity, { passive: true });
+    window.addEventListener("keydown", onActivity);
+    window.addEventListener("click", onActivity);
+
+    return () => {
+      clearTimeout(idleTimer);
+      clearTimeout(flickerTimer);
+      window.removeEventListener("pointermove", onActivity);
+      window.removeEventListener("touchstart", onActivity);
+      window.removeEventListener("keydown", onActivity);
+      window.removeEventListener("click", onActivity);
+    };
+  }, [prefersReduced, stage]);
+
   const discoverClue = useCallback((key: "clock" | "timetable" | "wall") => {
     setClues((prev) => {
       if (prev[key]) return prev;
@@ -268,7 +311,7 @@ export default function StationClient() {
   };
 
   return (
-    <>
+    <div className={`station-shell${idleFlicker ? " is-idle-flicker" : ""}`}>
       <Atmosphere />
 
       {stage !== "ended" && <GhostTrain pathname={pathname ?? "/"} />}
@@ -383,7 +426,13 @@ export default function StationClient() {
       ) : (
         /* ── Station clock, clues, secrets, board, announcements ─ */
         <>
-          {!lightsOn && (
+          {isIdle && (
+            <p className="idle-prompt" role="status" aria-live="polite">
+              Are you still there?
+            </p>
+          )}
+
+          {!lightsOn && !isIdle && (
             <p
               className={`lantern-hint${showLanternHint ? " is-visible" : ""}`}
               aria-hidden={!showLanternHint}
@@ -433,9 +482,12 @@ export default function StationClient() {
           </p>
 
           {/* Rotating station announcements */}
-          <Announcement onRotate={handleAnnouncementRotate} />
+          <Announcement
+            onRotate={handleAnnouncementRotate}
+            soundEnabled={soundEnabled}
+          />
         </>
       )}
-    </>
+    </div>
   );
 }

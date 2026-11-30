@@ -8,6 +8,10 @@
  * (no fade under prefers-reduced-motion).
  * Pauses rotation while hovered or focused.
  * Kept in an aria-live="polite" region.
+ *
+ * Optional spoken announcer: when soundEnabled is true and
+ * window.speechSynthesis is supported, speaks each announcement in English
+ * (low pitch, slow rate), stopping immediately when muted or tab is hidden.
  */
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -24,9 +28,20 @@ const ROTATE_INTERVAL_MS = 8000;
 interface AnnouncementProps {
   /** Called each time the announcement rotates to a new line */
   onRotate?: () => void;
+  /** Whether station sound is enabled */
+  soundEnabled?: boolean;
 }
 
-export default function Announcement({ onRotate }: AnnouncementProps) {
+function stopSpeech() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+export default function Announcement({
+  onRotate,
+  soundEnabled = false,
+}: AnnouncementProps) {
   const prefersReduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -46,6 +61,50 @@ export default function Announcement({ onRotate }: AnnouncementProps) {
   }, [paused]);
 
   const currentLine = ANNOUNCEMENTS[index];
+
+  // Optional speechSynthesis announcer when sound is ON
+  useEffect(() => {
+    if (
+      !soundEnabled ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window) ||
+      typeof SpeechSynthesisUtterance === "undefined"
+    ) {
+      stopSpeech();
+      return;
+    }
+
+    if (document.visibilityState === "hidden") {
+      stopSpeech();
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(currentLine);
+    utterance.lang = "en-US";
+    utterance.pitch = 0.8;
+    utterance.rate = 0.85;
+    utterance.volume = 0.7;
+    window.speechSynthesis.speak(utterance);
+
+    return () => {
+      window.speechSynthesis.cancel();
+    };
+  }, [soundEnabled, currentLine]);
+
+  // Stop speech immediately if the tab becomes hidden
+  useEffect(() => {
+    const onVisChange = () => {
+      if (document.visibilityState === "hidden") {
+        stopSpeech();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisChange);
+      stopSpeech();
+    };
+  }, []);
 
   return (
     <div

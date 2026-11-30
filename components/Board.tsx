@@ -5,28 +5,20 @@
  *
  * The full departure board with 5 interactive button rows:
  *   Row 1    — visitor's typed path + CANCELLED
- *   Rows 2-4 — ghost trains, all CANCELLED (each with a varied kind message)
- *   Row 5    — 11:47 | ▒▒▒▒▒▒▒▒ (flips to HOME on activate) | BOARDING
+ *   Rows 2-4 — URL-aware ghost trains from lib/stories.ts, all CANCELLED
+ *   Row 5    — 11:47 | ▒▒▒▒▒▒▒▒ (locked until 3/3 clues, flips to HOME on activate) | BOARDING
  *
- * Accessibility:
- *   - Every row is a native <button type="button"> (Enter/Space + focus ring)
- *   - aria-label on the board section
- *   - aria-live="polite" plain-text visually-hidden duplicate
- *
- * Responsive:
- *   - Long paths truncated to MAX_DEST chars before display
- *   - Board cells never overflow at 360px (overflow: hidden on .board-dest)
- *
- * Reduced-motion:
- *   - SplitFlapRow passes animate=false -> static text, no flips
+ * Alive effect:
+ *   - Brief letter scramble when pointer/lantern passes over a row, then settles
+ *     (skipped under prefers-reduced-motion).
  */
 
 import { useReducedMotion } from "motion/react";
 import { animate as motionAnimate, stagger } from "motion";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SplitFlapRow } from "./SplitFlap";
+import { getUrlStory } from "@/lib/stories";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 type TrainStatus = "CANCELLED" | "DELAYED" | "BOARDING";
 
 interface TrainRow {
@@ -40,40 +32,30 @@ interface TrainRow {
   id: string;
 }
 
-// ─── Board config ────────────────────────────────────────────────────────────
-const MAX_DEST = 20; // fits "PAGE THAT NEVER WAS" (19 chars) without truncation
+const MAX_DEST = 20;
+const SCRAMBLE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-function truncatePath(path: string, max: number): { display: string; full: string } {
+function truncatePath(
+  path: string,
+  max: number
+): { display: string; full: string } {
   const stripped = path.replace(/^\//, "") || "UNKNOWN";
-  const display = stripped.length > max ? stripped.slice(0, max - 1) + "…" : stripped;
+  const display =
+    stripped.length > max ? stripped.slice(0, max - 1) + "…" : stripped;
   return { display, full: stripped };
 }
 
-const GHOST_TRAINS: Omit<TrainRow, "id">[] = [
-  {
-    time: "23:14",
-    destination: "OLD HOME",
-    status: "CANCELLED",
-    wrongMessage:
-      "That train was cancelled a long time ago. Try another platform.",
-  },
-  {
-    time: "00:03",
-    destination: "LOST AND FOUND",
-    status: "CANCELLED",
-    wrongMessage:
-      "Nothing leaves from that platform anymore. Check the board again.",
-  },
-  {
-    time: "02:49",
-    destination: "PAGE THAT NEVER WAS",
-    status: "CANCELLED",
-    wrongMessage:
-      "That train never existed, even on paper. Look for one that's still boarding.",
-  },
-];
+function makeScramble(target: string): string {
+  return target
+    .split("")
+    .map((ch) =>
+      ch === " "
+        ? " "
+        : SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)]
+    )
+    .join("");
+}
 
-// ─── Status badge ─────────────────────────────────────────────────────────────
 function StatusBadge({
   status,
   pulsing,
@@ -90,7 +72,6 @@ function StatusBadge({
   return <span className={cls}>{status}</span>;
 }
 
-// ─── Single board row ────────────────────────────────────────────────────────
 function BoardRow({
   row,
   animate,
@@ -110,6 +91,35 @@ function BoardRow({
 }) {
   const is1147 = row.is1147 ?? false;
   const showRevealedHome = is1147 && is1147Activated;
+  const [scrambleText, setScrambleText] = useState<string | null>(null);
+  const lastScrambleRef = useRef(0);
+  const scrambleTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    const timers = scrambleTimersRef.current;
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+    };
+  }, []);
+
+  const handlePointerEnter = () => {
+    if (!animate || showRevealedHome || (row.isSmudged && !is1147Unlocked)) {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastScrambleRef.current < 900) return;
+    lastScrambleRef.current = now;
+
+    const base = is1147 ? "▒▒▒▒▒▒▒▒" : row.destination;
+    setScrambleText(makeScramble(base));
+    const t1 = window.setTimeout(() => {
+      setScrambleText(makeScramble(base));
+    }, 90);
+    const t2 = window.setTimeout(() => {
+      setScrambleText(null);
+    }, 200);
+    scrambleTimersRef.current.push(t1, t2);
+  };
 
   const ariaLabel = is1147
     ? showRevealedHome
@@ -140,15 +150,14 @@ function BoardRow({
       aria-label={ariaLabel}
       id={`row-${row.id}`}
       onClick={handleClick}
+      onPointerEnter={handlePointerEnter}
     >
-      {/* Time */}
       <span className="board-time">{row.time}</span>
 
-      {/* Destination — smudged, unlocked flap, revealed HOME flip, or SplitFlap */}
       {row.isSmudged && !showRevealedHome ? (
         is1147Unlocked ? (
           <SplitFlapRow
-            text="▒▒▒▒▒▒▒▒"
+            text={scrambleText ?? "▒▒▒▒▒▒▒▒"}
             initialText="LOCKED  "
             maxChars={MAX_DEST}
             animate={animate}
@@ -167,31 +176,23 @@ function BoardRow({
         />
       ) : (
         <SplitFlapRow
-          text={row.destination}
+          text={scrambleText ?? row.destination}
           maxChars={MAX_DEST}
           animate={animate}
         />
       )}
 
-      {/* Status */}
       <StatusBadge status={row.status} pulsing={showRevealedHome} />
     </button>
   );
 }
 
-// ─── Main Board ───────────────────────────────────────────────────────────────
 interface BoardProps {
-  /** The visitor's typed pathname (from usePathname) */
   pathname: string;
-  /** Whether the 11:47 train has been activated */
   is1147Activated: boolean;
-  /** Whether all 3 clues have been found */
   is1147Unlocked: boolean;
-  /** Called when the 11:47 row is activated */
   onActivate1147: () => void;
-  /** Called when 11:47 is clicked before 3/3 clues are found */
   onLocked1147Click: () => void;
-  /** Called when any cancelled/ghost train row is clicked */
   onWrongTrainClick: (message: string) => void;
 }
 
@@ -206,8 +207,11 @@ export default function Board({
   const prefersReduced = useReducedMotion();
   const shouldAnimate = !prefersReduced;
 
-  // Build row list
-  const { display: userDest, full: fullUserDest } = truncatePath(pathname, MAX_DEST);
+  const { display: userDest, full: fullUserDest } = truncatePath(
+    pathname,
+    MAX_DEST
+  );
+  const story = getUrlStory(pathname);
 
   const rows: TrainRow[] = [
     {
@@ -216,10 +220,15 @@ export default function Board({
       destination: userDest,
       fullDestination: fullUserDest,
       status: "CANCELLED",
-      wrongMessage:
-        "That route isn't on any map. Maybe the 11:47 is still running.",
+      wrongMessage: story.userWrongMessage,
     },
-    ...GHOST_TRAINS.map((t, i) => ({ ...t, id: `ghost-${i}` })),
+    ...story.ghostTrains.map((t, i) => ({
+      time: t.time,
+      destination: t.destination,
+      status: "CANCELLED" as TrainStatus,
+      wrongMessage: t.wrongMessage,
+      id: `ghost-${i}`,
+    })),
     {
       id: "1147",
       time: "11:47",
@@ -230,7 +239,6 @@ export default function Board({
     },
   ];
 
-  // ── Motion entrance: rows slide + fade in with stagger ───────────────────
   const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -251,7 +259,6 @@ export default function Board({
     );
   }, [prefersReduced]);
 
-  // ── Accessible plain-text duplicate (aria-live) ────────────────────────
   const plainText = rows
     .map((r) =>
       r.isSmudged && !is1147Activated
@@ -268,24 +275,23 @@ export default function Board({
         className="sr-only"
         id="board-sr-text"
       >
-        {plainText}
+        {story.boardTitle}. {plainText}
       </p>
 
       <section
-        aria-label="Departure board"
+        aria-label={story.boardTitle}
         aria-describedby="board-sr-text"
         id="departure-board"
         style={{ width: "100%" }}
       >
+        <p className="board-story-title">{story.boardTitle}</p>
         <div className="board-panel station-flicker" ref={boardRef}>
-          {/* Column headers */}
           <div className="board-header" role="row" aria-hidden="true">
             <span>Time</span>
             <span>Destination</span>
             <span style={{ textAlign: "right" }}>Status</span>
           </div>
 
-          {/* Train rows */}
           {rows.map((row) => (
             <BoardRow
               key={row.id}
