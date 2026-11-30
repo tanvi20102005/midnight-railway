@@ -16,6 +16,7 @@ class StationSoundController {
   private hum: Howl | null = null;
   private flap: Howl | null = null;
   private chime: Howl | null = null;
+  private rumble: Howl | null = null;
   private enabled = false;
 
   private ensureInit() {
@@ -38,6 +39,12 @@ class StationSoundController {
         volume: 0.16,
       });
     }
+    if (!this.rumble) {
+      this.rumble = new Howl({
+        src: ["/audio/train-rumble.mp3"],
+        volume: 0.14,
+      });
+    }
   }
 
   public setEnabled(next: boolean) {
@@ -51,6 +58,7 @@ class StationSoundController {
       this.hum?.pause();
       this.flap?.stop();
       this.chime?.stop();
+      this.rumble?.stop();
     }
   }
 
@@ -66,13 +74,21 @@ class StationSoundController {
     this.chime?.play();
   }
 
+  public playRumble(prefersReduced: boolean) {
+    if (!this.enabled || prefersReduced) return;
+    this.ensureInit();
+    this.rumble?.play();
+  }
+
   public dispose() {
     this.hum?.unload();
     this.flap?.unload();
     this.chime?.unload();
+    this.rumble?.unload();
     this.hum = null;
     this.flap = null;
     this.chime = null;
+    this.rumble = null;
     this.enabled = false;
   }
 }

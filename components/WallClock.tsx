@@ -10,12 +10,21 @@
 
 import { useState } from "react";
 
-export default function WallClock() {
+interface WallClockProps {
+  found?: boolean;
+  onDiscover?: () => void;
+}
+
+export default function WallClock({ found, onDiscover }: WallClockProps) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [tapped, setTapped] = useState(false);
 
   const showClue = hovered || focused || tapped;
+
+  const triggerDiscover = () => {
+    onDiscover?.();
+  };
 
   // Hand angles for 11:47 (degrees clockwise from 12 o'clock)
   // Minute hand: 47 * 6 = 282 deg
@@ -32,18 +41,28 @@ export default function WallClock() {
         aria-expanded={showClue}
         aria-describedby="clock-clue"
         className="wall-clock-trigger"
-        onMouseEnter={() => setHovered(true)}
+        onMouseEnter={() => {
+          setHovered(true);
+          triggerDiscover();
+        }}
         onMouseLeave={() => setHovered(false)}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          triggerDiscover();
+        }}
         onBlur={() => {
           setFocused(false);
           setTapped(false);
         }}
-        onClick={() => setTapped((prev) => !prev)}
+        onClick={() => {
+          setTapped((prev) => !prev);
+          triggerDiscover();
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             setTapped((prev) => !prev);
+            triggerDiscover();
           }
         }}
       >
@@ -135,7 +154,7 @@ export default function WallClock() {
           <circle cx="50" cy="50" r="3" fill="#ff5c61" />
         </svg>
         <span className="wall-clock-time" aria-hidden="true">
-          11:47
+          11:47{found ? " · ✓" : ""}
         </span>
       </div>
 

@@ -95,13 +95,17 @@ function BoardRow({
   row,
   animate,
   is1147Activated,
+  is1147Unlocked,
   onActivate1147,
+  onLocked1147Click,
   onWrongTrainClick,
 }: {
   row: TrainRow;
   animate: boolean;
   is1147Activated: boolean;
+  is1147Unlocked: boolean;
   onActivate1147: () => void;
+  onLocked1147Click: () => void;
   onWrongTrainClick: (message: string) => void;
 }) {
   const is1147 = row.is1147 ?? false;
@@ -110,12 +114,16 @@ function BoardRow({
   const ariaLabel = is1147
     ? showRevealedHome
       ? `Train at ${row.time} — HOME — ${row.status}`
-      : `Train at ${row.time} — destination unknown — ${row.status}`
+      : is1147Unlocked
+      ? `Train at ${row.time} — unlocked, destination smudged — ${row.status}`
+      : `Train at ${row.time} — locked until all 3 clues are found — ${row.status}`
     : `Train at ${row.time} — ${row.destination} — ${row.status}`;
 
   const handleClick = () => {
     if (is1147) {
-      if (!is1147Activated) {
+      if (!is1147Unlocked) {
+        onLocked1147Click();
+      } else if (!is1147Activated) {
         onActivate1147();
       }
     } else if (row.wrongMessage) {
@@ -126,7 +134,9 @@ function BoardRow({
   return (
     <button
       type="button"
-      className={`board-row ${is1147 ? "interactive" : "wrong-row"}`}
+      className={`board-row ${is1147 ? "interactive" : "wrong-row"}${
+        is1147 && is1147Unlocked ? " is-unlocked" : ""
+      }`}
       aria-label={ariaLabel}
       id={`row-${row.id}`}
       onClick={handleClick}
@@ -134,11 +144,20 @@ function BoardRow({
       {/* Time */}
       <span className="board-time">{row.time}</span>
 
-      {/* Destination — smudged, revealed HOME flip, or SplitFlap */}
+      {/* Destination — smudged, unlocked flap, revealed HOME flip, or SplitFlap */}
       {row.isSmudged && !showRevealedHome ? (
-        <span className="board-dest" aria-hidden="true">
-          <span className="smudge">▒▒▒▒▒▒▒▒</span>
-        </span>
+        is1147Unlocked ? (
+          <SplitFlapRow
+            text="▒▒▒▒▒▒▒▒"
+            initialText="LOCKED  "
+            maxChars={MAX_DEST}
+            animate={animate}
+          />
+        ) : (
+          <span className="board-dest" aria-hidden="true">
+            <span className="smudge">▒▒▒▒▒▒▒▒</span>
+          </span>
+        )
       ) : showRevealedHome ? (
         <SplitFlapRow
           text="HOME"
@@ -166,8 +185,12 @@ interface BoardProps {
   pathname: string;
   /** Whether the 11:47 train has been activated */
   is1147Activated: boolean;
+  /** Whether all 3 clues have been found */
+  is1147Unlocked: boolean;
   /** Called when the 11:47 row is activated */
   onActivate1147: () => void;
+  /** Called when 11:47 is clicked before 3/3 clues are found */
+  onLocked1147Click: () => void;
   /** Called when any cancelled/ghost train row is clicked */
   onWrongTrainClick: (message: string) => void;
 }
@@ -175,7 +198,9 @@ interface BoardProps {
 export default function Board({
   pathname,
   is1147Activated,
+  is1147Unlocked,
   onActivate1147,
+  onLocked1147Click,
   onWrongTrainClick,
 }: BoardProps) {
   const prefersReduced = useReducedMotion();
@@ -267,7 +292,9 @@ export default function Board({
               row={row}
               animate={shouldAnimate}
               is1147Activated={is1147Activated}
+              is1147Unlocked={is1147Unlocked}
               onActivate1147={onActivate1147}
+              onLocked1147Click={onLocked1147Click}
               onWrongTrainClick={onWrongTrainClick}
             />
           ))}

@@ -4,12 +4,13 @@
  * components/StationClient.tsx
  *
  * Client shell for the Midnight Railway 404 station:
- *  - Typed-path display and always-visible Home button + Sound toggle
- *  - Stopped wall clock showing 11:47 + clue
- *  - Interactive departure board (wrong-click feedback + 11:47 puzzle)
- *  - Rotating station announcements under the board
- *  - Train-arrival light sweep (Motion) -> Ending screen
- *  - Howler sound (off by default, no autoplay, reduced-motion aware)
+ *  - Typed-path display and always-visible Home button
+ *  - Sound toggle, Lights on/off toggle, and "Show me the way" helper
+ *  - Lantern mode (cursor / touch drag / arrow keys) + 3 hidden secrets
+ *  - Clue System (0/3 -> 3/3 unlocks 11:47 row with flap animation)
+ *  - Ghost train silhouette crossing behind the board every ~30s
+ *  - Stopped wall clock, interactive departure board, rotating announcements
+ *  - Train-arrival light sweep (Motion) -> Ending screen + Personal Ticket PNG
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,6 +21,13 @@ import { motion, useReducedMotion } from "motion/react";
 import Board from "./Board";
 import WallClock from "./WallClock";
 import Announcement from "./Announcement";
+import GhostTrain from "./GhostTrain";
+import PersonalTicket from "./PersonalTicket";
+import {
+  HiddenSecrets,
+  LanternOverlay,
+  type LanternPos,
+} from "./LanternSecrets";
 import { stationSound } from "@/lib/stationSound";
 
 const Atmosphere = dynamic(() => import("./Atmosphere"), { ssr: false });
@@ -76,8 +84,27 @@ export default function StationClient() {
   const prefersReduced = useReducedMotion();
 
   const [stage, setStage] = useState<PuzzleStage>("board");
-  const [wrongMessage, setWrongMessage] = useState<string | null>(null);
+  const [boardMessage, setBoardMessage] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
+
+  // Lights start ON under prefers-reduced-motion, OFF otherwise
+  const [lightsPref, setLightsPref] = useState<boolean | null>(null);
+  const lightsOn = lightsPref ?? Boolean(prefersReduced);
+
+  // Clue system: 3 clues (clock, timetable, wall)
+  const [clues, setClues] = useState({
+    clock: false,
+    timetable: false,
+    wall: false,
+  });
+  const cluesCount =
+    Number(clues.clock) + Number(clues.timetable) + Number(clues.wall);
+  const is1147Unlocked = cluesCount === 3;
+
+  // Lantern coordinates (smoothed via rAF)
+  const [lanternPos, setLanternPos] = useState<LanternPos>({ x: 320, y: 260 });
+  const targetPosRef = useRef<LanternPos>({ x: 320, y: 260 });
+  const currentPosRef = useRef<LanternPos>({ x: 320, y: 260 });
   const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -88,23 +115,119 @@ export default function StationClient() {
     };
   }, []);
 
+  // Pointer, touch, and arrow-key lantern movement + smooth rAF easing
+  useEffect(() => {
+    if (lightsOn || stage === "ended") return;
+
+    const initX = Math.round(window.innerWidth / 2);
+    const initY = Math.round(window.innerHeight / 2);
+    targetPosRef.current = { x: initX, y: initY };
+    currentPosRef.current = { x: initX, y: initY };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      targetPosRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches[0]) {
+        targetPosRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+        };
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const step = 42;
+      const cur = targetPosRef.current;
+      let next: LanternPos | null = null;
+
+      if (e.key === "ArrowUp") {
+        next = { x: cur.x, y: Math.max(0, cur.y - step) };
+      } else if (e.key === "ArrowDown") {
+        next = { x: cur.x, y: Math.min(window.innerHeight, cur.y + step) };
+      } else if (e.key === "ArrowLeft") {
+        next = { x: Math.max(0, cur.x - step), y: cur.y };
+      } else if (e.key === "ArrowRight") {
+        next = { x: Math.min(window.innerWidth, cur.x + step), y: cur.y };
+      }
+
+      if (next) {
+        e.preventDefault();
+        targetPosRef.current = next;
+      }
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: true });
+    window.addEventListener("keydown", handleKeyDown);
+
+    let rafId = 0;
+    const tick = () => {
+      const cur = currentPosRef.current;
+      const tgt = targetPosRef.current;
+      const ease = prefersReduced ? 1 : 0.16;
+      const nx = cur.x + (tgt.x - cur.x) * ease;
+      const ny = cur.y + (tgt.y - cur.y) * ease;
+
+      if (Math.abs(nx - cur.x) > 0.35 || Math.abs(ny - cur.y) > 0.35) {
+        currentPosRef.current = { x: nx, y: ny };
+        setLanternPos({ x: nx, y: ny });
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [lightsOn, prefersReduced, stage]);
+
+  const discoverClue = useCallback((key: "clock" | "timetable" | "wall") => {
+    setClues((prev) => {
+      if (prev[key]) return prev;
+      return { ...prev, [key]: true };
+    });
+  }, []);
+
   const handleToggleSound = () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
     stationSound.setEnabled(next);
   };
 
+  const handleToggleLights = () => {
+    setLightsPref(!lightsOn);
+  };
+
+  const handleShowTheWay = () => {
+    setLightsPref(true);
+    setClues({ clock: true, timetable: true, wall: true });
+    setBoardMessage(
+      "All 3 clues revealed. The 11:47 train is unlocked and ready to board."
+    );
+    stationSound.playFlap(Boolean(prefersReduced));
+  };
+
   const handleAnnouncementRotate = useCallback(() => {
     stationSound.playChime();
   }, []);
 
+  const handleLocked1147Click = () => {
+    setBoardMessage(
+      `The 11:47 doors are still locked (${cluesCount}/3 clues). Shine your light on the clock, torn timetable, and wall — or press "Show me the way".`
+    );
+  };
+
   const handleActivate1147 = () => {
-    if (stage !== "board") return;
-    setWrongMessage(null);
+    if (stage !== "board" || !is1147Unlocked) return;
+    setBoardMessage(null);
     stationSound.playFlap(Boolean(prefersReduced));
 
     if (prefersReduced) {
-      // Skip animations and show ending screen directly
       setStage("ended");
       return;
     }
@@ -124,12 +247,18 @@ export default function StationClient() {
 
   const handleWrongTrainClick = (message: string) => {
     if (stage !== "board") return;
-    setWrongMessage(message);
+    setBoardMessage(message);
   };
 
   return (
     <>
       <Atmosphere />
+
+      {stage !== "ended" && <GhostTrain pathname={pathname ?? "/"} />}
+
+      {stage !== "ended" && (
+        <LanternOverlay lightsOn={lightsOn} lanternPos={lanternPos} />
+      )}
 
       {/* ── Typed-path display (above board) ──────────────────── */}
       {pathname && pathname !== "/" && (
@@ -155,7 +284,7 @@ export default function StationClient() {
         </p>
       )}
 
-      {/* ── Always-visible Home escape button + Sound toggle ──── */}
+      {/* ── Always-visible Home button + Sound & Lantern controls ─ */}
       <div className="station-controls">
         <Link href="/" className="btn-home" id="home-btn">
           <HomeIcon />
@@ -175,6 +304,36 @@ export default function StationClient() {
           <SoundIcon enabled={soundEnabled} />
           {soundEnabled ? "Sound: On" : "Sound: Off"}
         </button>
+
+        {stage !== "ended" && (
+          <>
+            <button
+              type="button"
+              className="btn-sound"
+              id="lights-toggle-btn"
+              aria-label={
+                lightsOn
+                  ? "Turn station lights off for lantern mode"
+                  : "Turn station lights on"
+              }
+              aria-pressed={lightsOn}
+              onClick={handleToggleLights}
+            >
+              {lightsOn ? "Lights: On" : "Lights on"}
+            </button>
+
+            {!is1147Unlocked && (
+              <button
+                type="button"
+                className="btn-sound"
+                id="show-way-btn"
+                onClick={handleShowTheWay}
+              >
+                Show me the way
+              </button>
+            )}
+          </>
+        )}
       </div>
 
       {/* ── Train-arrival light sweep (Motion) ────────────────── */}
@@ -190,7 +349,7 @@ export default function StationClient() {
       )}
 
       {stage === "ended" ? (
-        /* ── Ending screen ───────────────────────────────────── */
+        /* ── Ending screen + Personal Ticket ─────────────────── */
         <section
           className="ending-screen"
           aria-live="polite"
@@ -198,31 +357,53 @@ export default function StationClient() {
         >
           <p className="ending-eyebrow">Platform 11:47 · Arrived</p>
           <h2 className="ending-title">Last train home. Safe travels.</h2>
+          <PersonalTicket pathname={pathname ?? "/"} />
           <Link href="/" className="btn-home-large" id="ending-home-btn">
             <HomeIcon />
             Take me home
           </Link>
         </section>
       ) : (
-        /* ── Station clock, board, wrong-click feedback, announcements ─ */
+        /* ── Station clock, clues, secrets, board, announcements ─ */
         <>
-          <WallClock />
+          <div className="clue-status-bar" role="status" aria-live="polite">
+            <span className={`clue-pill${is1147Unlocked ? " is-complete" : ""}`}>
+              Clues {cluesCount}/3
+              {is1147Unlocked ? " · 11:47 Unlocked" : " · Locked"}
+            </span>
+          </div>
+
+          <WallClock
+            found={clues.clock}
+            onDiscover={() => discoverClue("clock")}
+          />
+
+          <HiddenSecrets
+            lightsOn={lightsOn}
+            lanternPos={lanternPos}
+            foundWall={clues.wall}
+            foundTimetable={clues.timetable}
+            onDiscoverWall={() => discoverClue("wall")}
+            onDiscoverTimetable={() => discoverClue("timetable")}
+          />
 
           <Board
             pathname={pathname ?? "/"}
             is1147Activated={stage === "flipping" || stage === "arriving"}
+            is1147Unlocked={is1147Unlocked}
             onActivate1147={handleActivate1147}
+            onLocked1147Click={handleLocked1147Click}
             onWrongTrainClick={handleWrongTrainClick}
           />
 
-          {/* Kind message for wrong/ghost train clicks */}
+          {/* Kind message for wrong/locked train clicks */}
           <p
             className="wrong-train-feedback"
             role="status"
             aria-live="polite"
             aria-atomic="true"
           >
-            {wrongMessage ?? "\u00A0"}
+            {boardMessage ?? "\u00A0"}
           </p>
 
           {/* Rotating station announcements */}
