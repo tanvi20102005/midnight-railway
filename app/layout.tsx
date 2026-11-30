@@ -2,17 +2,22 @@ import type { Metadata } from "next";
 import { Barlow_Condensed, Share_Tech_Mono } from "next/font/google";
 import "./globals.css";
 
-// Condensed sans for the departure board
-const barlowCondensed = Barlow_Condensed({
-  variable: "--font-board",
+/**
+ * Condensed sans-serif for the split-flap departure board.
+ * We expose the CSS variable so globals.css @theme can reference it.
+ */
+const boardFont = Barlow_Condensed({
+  variable: "--font-board-var",
   subsets: ["latin"],
   weight: ["400", "600", "700"],
   display: "swap",
 });
 
-// Monospace for the clock and paths
-const shareTechMono = Share_Tech_Mono({
-  variable: "--font-mono",
+/**
+ * Monospace for the station clock, path display, copy text.
+ */
+const monoFont = Share_Tech_Mono({
+  variable: "--font-mono-var",
   subsets: ["latin"],
   weight: "400",
   display: "swap",
@@ -21,7 +26,8 @@ const shareTechMono = Share_Tech_Mono({
 export const metadata: Metadata = {
   title: "The Midnight Railway — 404",
   description:
-    "The page you were looking for isn't on this line. Nothing is wrong with you. The station just lost it.",
+    "The page you were looking for isn't on this line. " +
+    "Nothing is wrong with you. The station just lost it.",
 };
 
 export default function RootLayout({
@@ -32,7 +38,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlowCondensed.variable} ${shareTechMono.variable}`}
+      className={`${boardFont.variable} ${monoFont.variable}`}
     >
       <body>{children}</body>
     </html>

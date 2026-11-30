@@ -1,445 +1,348 @@
-/* ============================================================
-   The Midnight Railway — Global CSS
-   Design tokens, reset, layout primitives, grain overlay,
-   vignette, and CSS 3D split-flap animation system.
-   ============================================================ */
+/* ================================================================
+   The Midnight Railway — globals.css
+   Tailwind v4 (CSS-first config), design tokens, all base styles,
+   split-flap animation system, board grid, smudge, reduced-motion.
+   ================================================================ */
 
 @import "tailwindcss";
 
-/* ── Design Tokens ─────────────────────────────────────────── */
-:root {
-  --bg:        #12090c;   /* deep maroon-black */
-  --text:      #f1e6d6;   /* aged parchment */
-  --accent:    #ff5c61;   /* signal red */
-  --phosphor:  #9dff7a;   /* phosphor green */
-  --amber:     #f59e0b;   /* delay amber */
-  --board-bg:  #0d0608;   /* board panel, slightly darker */
-  --board-cell:#1a0d10;   /* individual flip cell */
-  --muted:     #6b5a5e;   /* muted text */
+/* ── Tailwind v4 theme tokens (replaces tailwind.config.js) ── */
+@theme {
+  --color-bg:       #12090c;
+  --color-text:     #f1e6d6;
+  --color-accent:   #ff5c61;
+  --color-phosphor: #9dff7a;
+  --color-amber:    #f59e0b;
+  --color-board-bg: #0d0608;
+  --color-cell:     #1a0d10;
+  --color-muted:    #5c4a4e;
 
-  --font-board: var(--font-board, 'Barlow Condensed', sans-serif);
-  --font-mono:  var(--font-mono, 'Share Tech Mono', monospace);
-
-  /* Flip animation duration — overridden to 0 by reduced-motion query */
-  --flip-duration: 0.35s;
-  --flip-delay-step: 0.06s;
-
-  /* Transition easing */
-  --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+  --font-board: var(--font-board-var), "Barlow Condensed", sans-serif;
+  --font-mono:  var(--font-mono-var),  "Share Tech Mono", monospace;
 }
 
-/* ── Reduced-Motion Override ────────────────────────────────── */
+/* ── CSS animation duration (zeroed by reduced-motion query) ── */
+:root {
+  --flip-dur:       0.32s;
+  --flip-stagger:   0.055s;
+  --ease-expo:      cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+/* ── Reduced-motion override ─────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --flip-duration: 0s;
-    --flip-delay-step: 0s;
+    --flip-dur:     0s;
+    --flip-stagger: 0s;
   }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  *, *::before, *::after {
+    animation-duration:       0.01ms !important;
+    animation-iteration-count: 1    !important;
+    transition-duration:      0.01ms !important;
   }
 }
 
-/* ── Reset & Base ───────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+/* ── Reset & base ────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html,
-body {
+html, body {
   height: 100%;
-  background-color: var(--bg);
-  color: var(--text);
+  background-color: var(--color-bg);
+  color: var(--color-text);
   font-family: var(--font-mono);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-/* ── Station Page Layout ────────────────────────────────────── */
-.station-page {
-  position: relative;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow-x: hidden;
-}
-
-/* ── SVG Noise Grain Overlay ────────────────────────────────── */
-/* Applied via pseudo-element so it sits above everything */
-.station-page::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  pointer-events: none;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  background-size: 200px 200px;
-}
-
-/* ── Vignette ───────────────────────────────────────────────── */
-.station-page::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 40%, rgba(18, 9, 12, 0.85) 100%);
-}
-
-/* ── Light Flicker ──────────────────────────────────────────── */
-@keyframes flicker {
-  0%, 95%, 100% { opacity: 1; }
-  96%           { opacity: 0.82; }
-  97%           { opacity: 1; }
-  98%           { opacity: 0.75; }
-  99%           { opacity: 0.95; }
-}
-
-.station-light {
-  animation: flicker 8s infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .station-light { animation: none; }
-}
-
-/* ── Focus Ring ─────────────────────────────────────────────── */
+/* ── Focus ring ─────────────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
   border-radius: 2px;
 }
 
-/* ── Typography Utilities ───────────────────────────────────── */
-.font-board { font-family: var(--font-board); }
-.font-mono  { font-family: var(--font-mono); }
+/* ── Noise grain overlay (pseudo on body) ───────────────────── */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0.04;
+  /* Inline SVG fractal noise — no external asset needed */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
 
-/* ── Escape Link (always visible) ──────────────────────────── */
-.escape-link {
+/* ── Vignette ───────────────────────────────────────────────── */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 998;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(18,9,12,0.88) 100%);
+}
+
+/* ── Station light flicker ──────────────────────────────────── */
+@keyframes flicker {
+  0%, 94%, 100% { opacity: 1; }
+  95% { opacity: 0.80; }
+  96% { opacity: 1; }
+  97% { opacity: 0.72; }
+  98% { opacity: 0.95; }
+}
+
+.station-flicker {
+  animation: flicker 9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .station-flicker { animation: none; }
+}
+
+/* ── Escape / Home button ───────────────────────────────────── */
+.btn-home {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid var(--accent);
+  gap: 0.45rem;
+  padding: 0.45rem 1.2rem;
+  border: 1px solid var(--color-accent);
   border-radius: 2px;
-  color: var(--accent);
+  color: var(--color-accent);
   font-family: var(--font-board);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.08em;
-  text-decoration: none;
   text-transform: uppercase;
-  transition: background 0.2s, color 0.2s;
+  text-decoration: none;
+  transition: background 0.18s, color 0.18s;
+  white-space: nowrap;
+}
+.btn-home:hover,
+.btn-home:focus-visible {
+  background: var(--color-accent);
+  color: var(--color-bg);
 }
 
-.escape-link:hover,
-.escape-link:focus-visible {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-/* ── Mute Button ────────────────────────────────────────────── */
-.mute-btn {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 200;
-  background: rgba(18, 9, 12, 0.7);
-  border: 1px solid var(--muted);
-  border-radius: 50%;
-  width: 2.5rem;
-  height: 2.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: var(--text);
-  transition: border-color 0.2s, color 0.2s;
-}
-
-.mute-btn:hover,
-.mute-btn:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* ── Split-Flap Tile ────────────────────────────────────────── */
-/* Each character is a 3D-transformed stack of two half-tiles.  */
-/* JS adds --flip class to trigger the animation.               */
+/* ================================================================
+   SPLIT-FLAP TILE
+   Each character occupies one .sf-tile. The tile has two halves:
+   .sf-top  — top half, flips away (rotateX 0 → -90deg)
+   .sf-bottom — bottom half, flips in  (rotateX 90 → 0deg)
+   The JS/React side sets --sf-idx (integer) for stagger delay,
+   and toggles class 'flipping' to trigger the animation.
+   ================================================================ */
 
 .sf-tile {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1ch;
-  min-width: 1.1rem;
-  height: 2.2rem;
+  flex-direction: column;
   position: relative;
-  perspective: 400px;
+  width: 1.5ch;        /* scales with font-size */
+  min-width: 1.1rem;
+  height: 2.4rem;
+  perspective: 500px;
   font-family: var(--font-board);
   font-weight: 700;
-  font-size: 1.5rem;
+  font-size: 1.5rem;   /* board rows override via inline style */
   line-height: 1;
-  color: var(--text);
-  background: var(--board-cell);
+  color: var(--color-text);
+  background: var(--color-cell);
   border-radius: 2px;
   overflow: hidden;
   user-select: none;
+  flex-shrink: 0;
+  /* Stagger delay driven by CSS custom property set by React */
+  --_delay: calc(var(--sf-idx, 0) * var(--flip-stagger));
 }
 
-/* Top half — shows "current" char before flip */
-.sf-top {
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 50%;
-  overflow: hidden;
-  background: var(--board-cell);
-  transform-origin: bottom center;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-}
-
-/* Bottom half — reveals "next" char */
+/* Shared half styles */
+.sf-top,
 .sf-bottom {
   position: absolute;
-  bottom: 0; left: 0; right: 0;
+  left: 0; right: 0;
   height: 50%;
   overflow: hidden;
-  background: var(--board-cell);
-  transform-origin: top center;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
+  background: var(--color-cell);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
+  backface-visibility: hidden;
 }
 
-/* Divider line */
+.sf-top    { top: 0;    transform-origin: bottom center; align-items: flex-end;   padding-bottom: 1px; }
+.sf-bottom { bottom: 0; transform-origin: top center;    align-items: flex-start; padding-top:    1px; }
+
+/* The inner span holds the character and aligns it properly */
+.sf-top span    { transform: translateY(50%); }
+.sf-bottom span { transform: translateY(-50%); }
+
+/* Centre divider line */
 .sf-tile::after {
   content: "";
   position: absolute;
-  top: 50%;
+  top: calc(50% - 0.5px);
   left: 0; right: 0;
   height: 1px;
-  background: rgba(0,0,0,0.6);
-  z-index: 2;
+  background: rgba(0,0,0,0.65);
+  z-index: 3;
 }
 
-/* Flip animation (triggered by --flipping class on .sf-tile) */
-@keyframes flip-top {
-  0%   { transform: rotateX(0deg); }
-  100% { transform: rotateX(-90deg); }
+/* Flip keyframes */
+@keyframes sf-top-out {
+  from { transform: rotateX(0deg); }
+  to   { transform: rotateX(-90deg); }
 }
-
-@keyframes flip-bottom {
-  0%   { transform: rotateX(90deg); }
-  100% { transform: rotateX(0deg); }
+@keyframes sf-bottom-in {
+  from { transform: rotateX(90deg); }
+  to   { transform: rotateX(0deg); }
 }
 
 .sf-tile.flipping .sf-top {
-  animation: flip-top var(--flip-duration) var(--ease-out-expo) forwards;
+  animation: sf-top-out var(--flip-dur) var(--ease-expo)
+    var(--_delay) forwards;
 }
-
 .sf-tile.flipping .sf-bottom {
-  animation: flip-bottom var(--flip-duration) var(--ease-out-expo)
-    calc(var(--flip-duration) * 0.5) forwards;
+  animation: sf-bottom-in var(--flip-dur) var(--ease-expo)
+    calc(var(--_delay) + var(--flip-dur) * 0.5) forwards;
 }
 
-/* ── Departure Board ────────────────────────────────────────── */
+/* ── Board panel ────────────────────────────────────────────── */
 .board-panel {
-  background: var(--board-bg);
-  border: 1px solid rgba(241, 230, 214, 0.08);
-  border-radius: 4px;
+  background: var(--color-board-bg);
+  border: 1px solid rgba(241,230,214,0.07);
+  border-radius: 3px;
   overflow: hidden;
   font-family: var(--font-board);
+  width: 100%;
+}
+
+.board-header,
+.board-row {
+  display: grid;
+  /* time | destination | status */
+  grid-template-columns: 5rem 1fr 7.5rem;
+  gap: 0.5rem;
+  padding: 0.4rem 1rem;
+  align-items: center;
 }
 
 .board-header {
-  display: grid;
-  grid-template-columns: 5rem 1fr 7rem;
-  gap: 0.5rem;
-  padding: 0.4rem 1rem;
-  background: rgba(255, 92, 97, 0.08);
-  border-bottom: 1px solid rgba(241, 230, 214, 0.08);
-  font-size: 0.7rem;
-  letter-spacing: 0.15em;
+  background: rgba(255,92,97,0.07);
+  border-bottom: 1px solid rgba(241,230,214,0.07);
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--color-muted);
 }
 
 .board-row {
-  display: grid;
-  grid-template-columns: 5rem 1fr 7rem;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid rgba(241, 230, 214, 0.04);
-  align-items: center;
-  cursor: default;
-  transition: background 0.2s;
+  border-bottom: 1px solid rgba(241,230,214,0.035);
+  min-height: 3.2rem;
+  transition: background 0.18s;
 }
-
-.board-row:last-child {
-  border-bottom: none;
-}
+.board-row:last-child { border-bottom: none; }
 
 .board-row.interactive {
   cursor: pointer;
 }
-
 .board-row.interactive:hover,
 .board-row.interactive:focus-visible {
-  background: rgba(157, 255, 122, 0.04);
+  background: rgba(157,255,122,0.045);
   outline: none;
 }
-
 .board-row.interactive:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
 .board-time {
   font-family: var(--font-mono);
-  font-size: 1.1rem;
-  color: var(--text);
-  letter-spacing: 0.05em;
-}
-
-.board-dest {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
   white-space: nowrap;
 }
 
+.board-dest {
+  /* SplitFlap row — flex container of tiles */
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  overflow: hidden;    /* prevents board from widening at 360px */
+  min-width: 0;
+}
+
 .board-status {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-align: right;
+  white-space: nowrap;
 }
 
-.status-cancelled { color: var(--accent); }
-.status-delayed   { color: var(--amber); }
-.status-boarding  { color: var(--phosphor); }
+.status-cancelled { color: var(--color-accent); }
+.status-delayed   { color: var(--color-amber); }
+.status-boarding  { color: var(--color-phosphor); }
 
-/* ── Smudge Effect ──────────────────────────────────────────── */
+/* ── Smudge ─────────────────────────────────────────────────── */
 .smudge {
-  display: inline-block;
+  font-family: var(--font-board);
+  font-weight: 700;
+  font-size: 1.5rem;
   letter-spacing: 0.08em;
-  background: linear-gradient(90deg, #2a1a1f, #1a0d10, #2a1a1f);
-  background-size: 200% 100%;
-  animation: shimmer 3s linear infinite;
-  border-radius: 2px;
+  display: inline-block;
   color: transparent;
+  background: linear-gradient(90deg, #2a1a1f 0%, #3a2228 50%, #2a1a1f 100%);
+  background-size: 200% 100%;
+  animation: smudge-shimmer 3.5s linear infinite;
+  border-radius: 2px;
   user-select: none;
 }
-
-@keyframes shimmer {
+@keyframes smudge-shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .smudge { animation: none; }
 }
 
-/* ── Clock ──────────────────────────────────────────────────── */
-.clock-face {
-  stroke: var(--muted);
-  fill: none;
-}
-
-.clock-hand {
-  stroke: var(--text);
-  stroke-linecap: round;
-  transition: stroke 0.3s;
-}
-
-.clock-hand-second {
-  stroke: var(--accent);
-}
-
-/* ── Announcement Banner ────────────────────────────────────── */
+/* ── Announcement ───────────────────────────────────────────── */
 .announcement {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  color: var(--color-muted);
   text-align: center;
-  padding: 0.75rem 1.5rem;
-  border-top: 1px solid rgba(241, 230, 214, 0.06);
-  border-bottom: 1px solid rgba(241, 230, 214, 0.06);
+  line-height: 1.75;
   letter-spacing: 0.03em;
-  line-height: 1.6;
   max-width: 56ch;
+  padding: 0.75rem 1rem;
+  border-top:    1px solid rgba(241,230,214,0.05);
+  border-bottom: 1px solid rgba(241,230,214,0.05);
 }
 
-/* ── Ending Screen Overlay ──────────────────────────────────── */
-.ending-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  background: rgba(18, 9, 12, 0.96);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2rem;
-  padding: 2rem;
-  text-align: center;
-}
-
-.ending-title {
-  font-family: var(--font-board);
-  font-size: clamp(2rem, 6vw, 4rem);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--phosphor);
-}
-
-.ending-subtitle {
-  font-family: var(--font-mono);
-  font-size: clamp(0.9rem, 2vw, 1.1rem);
-  color: var(--text);
-  opacity: 0.75;
-  max-width: 36ch;
-  line-height: 1.6;
-}
-
-/* ── Responsive: 360px ──────────────────────────────────────── */
+/* ── Responsive: 360px viewport ─────────────────────────────── */
 @media (max-width: 480px) {
-  .board-panel {
-    overflow-x: auto;
-    min-width: 320px;
-  }
-
-  .board-row,
-  .board-header {
-    grid-template-columns: 4.5rem 1fr 5.5rem;
-    padding: 0.4rem 0.5rem;
+  .board-header,
+  .board-row {
+    grid-template-columns: 4rem 1fr 5.5rem;
+    padding: 0.35rem 0.5rem;
     gap: 0.25rem;
   }
 
-  .board-dest {
-    font-size: 1.1rem;
+  .board-status {
+    font-size: 0.65rem;
   }
 
-  .mute-btn {
-    top: 0.5rem;
-    right: 0.5rem;
+  .board-time {
+    font-size: 0.85rem;
+  }
+
+  /* Tiles shrink slightly on small screens */
+  .sf-tile {
+    min-width: 0.95rem;
+    font-size: 1.15rem !important;
+    height: 1.9rem;
+  }
+
+  .smudge {
+    font-size: 1.15rem;
   }
 }

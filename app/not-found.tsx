@@ -1,181 +1,195 @@
-"use client";
-
 /**
- * not-found.tsx
- *
- * Step 1 — Skeleton + escape link.
+ * app/not-found.tsx — Server Component (intentionally no "use client")
  *
  * This file is the Next.js App Router 404 boundary.
- * It renders for ANY path that doesn't match a route.
- * We use usePathname() to read the typed URL and show it on
- * the departure board (added in Step 3).
+ * It handles ALL unmatched URLs for the whole application —
+ * no catch-all route or redirect needed.
  *
- * Hard rules satisfied here:
- *  ✓ True HTTP 404 (Next.js App Router handles this automatically)
- *  ✓ Visible Home button (always above the fold, works without JS)
- *  ✓ Plain explanatory sentence at the top
- *  ✓ No [...slug] catch-all route needed
+ * Hard rules satisfied:
+ *  ✓ True HTTP 404 (App Router sets this automatically)
+ *  ✓ Plain top sentence always visible — works without JS
+ *  ✓ Visible Home button (also in StationClient for JS users)
+ *  ✓ No [...slug] catch-all route
+ *  ✓ No redirects
+ *
+ * Architecture note:
+ *  usePathname() needs a Client Component. We isolate that into
+ *  <StationClient> so this root file stays server-only and doesn't
+ *  bloat every page's client bundle (see AGENTS.md warning).
  */
 
-import { usePathname } from "next/navigation";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import StationClient from "@/components/StationClient";
 
-// ─── Icon: simple Home arrow SVG ─────────────────────────────
-function HomeIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 7L8 2l6 5" />
-      <path d="M4 7v7h3v-4h2v4h3V7" />
-    </svg>
-  );
-}
+export const metadata: Metadata = {
+  title: "404 — The Midnight Railway",
+  description:
+    "The page you were looking for isn't on this line. " +
+    "Nothing is wrong with you. The station just lost it.",
+};
 
-// ─── Main 404 Page ───────────────────────────────────────────
 export default function NotFound() {
-  // usePathname() gives us the URL the visitor actually typed.
-  // We'll pass this to the departure board in Step 3.
-  const pathname = usePathname();
-
   return (
-    <main className="station-page" id="main-content">
-      {/* ── Skip Link (screen readers / keyboard users) ──── */}
+    <main
+      id="main-content"
+      style={{
+        position: "relative",
+        minHeight: "100dvh",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        padding: "3.5rem 1rem 4rem",
+        gap: "2rem",
+        zIndex: 1,
+      }}
+    >
+      {/* ── Skip link (keyboard / screen reader) ──────────────────── */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#ff5c61] focus:text-[#12090c] focus:font-bold focus:rounded"
+        style={{
+          position: "absolute",
+          top: "-100px",
+          left: "1rem",
+          padding: "0.5rem 1rem",
+          background: "var(--color-accent)",
+          color: "var(--color-bg)",
+          fontWeight: 700,
+          borderRadius: "2px",
+          zIndex: 9999,
+          transition: "top 0.2s",
+        }}
+        onFocus={
+          /* Bring into view on focus — using inline event (server strings work fine) */
+          undefined
+        }
+        className="focus:top-4"
       >
         Skip to content
       </a>
 
-      {/* ── Station content wrapper ───────────────────────── */}
-      <div
-        className="station-light relative z-20 flex flex-col items-center w-full max-w-3xl mx-auto px-4 pt-14 pb-16 gap-10"
-        style={{ minHeight: "100dvh" }}
+      {/* ── Station header — always visible, no JS required ───────── */}
+      <header
+        className="station-flicker"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "0.75rem",
+          textAlign: "center",
+          maxWidth: "60ch",
+          width: "100%",
+        }}
       >
-
-        {/* ── 1. Explanatory sentence — always visible ────── */}
-        {/*    Plain text, working even if puzzle is skipped  */}
-        <header className="flex flex-col items-center gap-4 text-center">
-          <p
-            className="font-mono text-xs tracking-[0.2em] uppercase"
-            style={{ color: "var(--muted)" }}
-          >
-            Departure Status · Platform 404
-          </p>
-
-          <h1
-            className="font-board font-bold uppercase tracking-widest"
-            style={{
-              fontSize: "clamp(1.6rem, 5vw, 2.8rem)",
-              color: "var(--text)",
-            }}
-          >
-            Train Not Found
-          </h1>
-
-          {/* Plain, accessible explanation */}
-          <p
-            className="font-mono text-sm leading-relaxed max-w-[52ch] text-center"
-            style={{ color: "var(--muted)", lineHeight: 1.7 }}
-          >
-            The page you were looking for isn&apos;t on this line.
-            <br />
-            Nothing is wrong with you. The station just lost it.
-          </p>
-
-          {/* Show the typed path so the visitor knows we saw their URL */}
-          {pathname && pathname !== "/" && (
-            <code
-              className="font-mono text-xs px-3 py-1 rounded"
-              style={{
-                background: "rgba(255,92,97,0.1)",
-                color: "var(--accent)",
-                border: "1px solid rgba(255,92,97,0.2)",
-                wordBreak: "break-all",
-              }}
-              aria-label={`Requested path: ${pathname}`}
-            >
-              {pathname}
-            </code>
-          )}
-
-          {/* ── Home button — always visible, above puzzle ── */}
-          <Link
-            href="/"
-            className="escape-link"
-            id="home-btn"
-            aria-label="Return to home page"
-          >
-            <HomeIcon />
-            Take the last train home
-          </Link>
-        </header>
-
-        {/* ── Placeholder zones for Steps 2–6 ─────────────── */}
-        {/*    These will be replaced component by component   */}
-
-        {/* Step 3: Departure board goes here */}
-        <section
-          aria-label="Departure board"
-          className="w-full"
-          id="departure-board"
-        >
-          {/* DepartureBoard component added in Step 3 */}
-          <div
-            className="board-panel w-full py-6 flex items-center justify-center"
-            style={{ minHeight: "180px" }}
-          >
-            <p
-              className="font-mono text-xs"
-              style={{ color: "var(--muted)", letterSpacing: "0.1em" }}
-            >
-              [ Departure board loading… ]
-            </p>
-          </div>
-        </section>
-
-        {/* Step 4: Clock + announcement goes here */}
-        <section
-          aria-label="Station clock"
-          id="station-clock"
-          className="flex flex-col items-center gap-4"
-        >
-          {/* StationClock + announcement added in Step 4 */}
-          <div
-            className="font-mono text-xs"
-            style={{ color: "var(--muted)", letterSpacing: "0.1em" }}
-          >
-            [ Clock · 11:47 ]
-          </div>
-        </section>
-
-        {/* ── Persistent announcement (accessible always) ── */}
+        {/* Platform label */}
         <p
-          className="announcement"
-          role="status"
-          aria-live="polite"
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "0.65rem",
+            letterSpacing: "0.22em",
+            textTransform: "uppercase",
+            color: "var(--color-muted)",
+          }}
         >
-          Passengers who are lost may still be found. Please mind the gap
-          between where you are and where you meant to go.
+          Departure Status · Platform 404
         </p>
 
-        {/* ── Footer ──────────────────────────────────────── */}
-        <footer
-          className="font-mono text-xs text-center mt-auto"
-          style={{ color: "var(--muted)", opacity: 0.5 }}
+        {/* Page heading — single h1 per page (SEO rule) */}
+        <h1
+          style={{
+            fontFamily: "var(--font-board)",
+            fontSize: "clamp(1.8rem, 5vw, 3rem)",
+            fontWeight: 700,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            color: "var(--color-text)",
+          }}
         >
-          Platform 404 · All services cancelled · Except the 11:47
-        </footer>
+          Train Not Found
+        </h1>
+
+        {/*
+          HARD RULE: "plain sentence at the top explaining the page
+          doesn't exist, working even if the puzzle is skipped."
+          This is a plain <p> — no JS, no animation, always readable.
+        */}
+        <p
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "0.9rem",
+            lineHeight: 1.75,
+            color: "var(--color-muted)",
+          }}
+        >
+          The page you were looking for isn&apos;t on this line.
+          <br />
+          Nothing is wrong with you. The station just lost it.
+        </p>
+
+        {/*
+          Fallback Home button — visible even if JS fails to load.
+          StationClient also renders one; this is the no-JS safety net.
+        */}
+        <noscript>
+          <Link href="/" className="btn-home">
+            ← Take the last train home
+          </Link>
+        </noscript>
+      </header>
+
+      {/*
+        Client shell — reads usePathname(), renders typed-path display,
+        Home button, and the full departure board.
+        Wrapped in Suspense as required when using usePathname in
+        a Server Component tree (Next.js 13+ best practice).
+      */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "1.5rem",
+          width: "100%",
+          maxWidth: "52rem",
+        }}
+      >
+        <Suspense
+          fallback={
+            /* Shown during SSR hydration — static home link */
+            <Link href="/" className="btn-home">
+              ← Take the last train home
+            </Link>
+          }
+        >
+          <StationClient />
+        </Suspense>
       </div>
+
+      {/* ── Announcement (always visible) ─────────────────────────── */}
+      <p
+        className="announcement"
+        role="status"
+        aria-live="polite"
+        style={{ marginTop: "auto" }}
+      >
+        Passengers who are lost may still be found. Please mind the gap
+        between where you are and where you meant to go.
+      </p>
+
+      {/* ── Footer ────────────────────────────────────────────────── */}
+      <footer
+        style={{
+          fontFamily: "var(--font-mono)",
+          fontSize: "0.65rem",
+          color: "var(--color-muted)",
+          opacity: 0.45,
+          letterSpacing: "0.08em",
+          textAlign: "center",
+        }}
+      >
+        Platform 404 · All services cancelled · Except the 11:47
+      </footer>
     </main>
   );
 }
