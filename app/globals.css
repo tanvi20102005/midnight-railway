@@ -46,6 +46,7 @@
 
 html, body {
   height: 100%;
+  overflow-x: hidden;
   background-color: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-mono);
@@ -658,15 +659,18 @@ button.secret-card {
 
 .ghost-train-track {
   position: fixed;
-  left: 0;
-  right: 0;
-  top: 46%;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
 }
 
 .ghost-train-consist {
+  position: absolute;
+  top: 46%;
+  left: 0;
   display: inline-flex;
   gap: 0.6rem;
   will-change: transform;
@@ -1049,6 +1053,16 @@ button.secret-card {
   color: var(--color-muted);
   text-align: center;
   margin-bottom: 0.5rem;
+}
+
+.story-ghost-line {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--color-text);
+  opacity: 0.86;
+  text-align: center;
+  max-width: 54ch;
+  line-height: 1.6;
 }
 
 /* ── Sound toggle button ───────────────────────────────────── */

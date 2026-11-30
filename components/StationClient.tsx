@@ -29,6 +29,7 @@ import {
   type LanternPos,
 } from "./LanternSecrets";
 import { stationSound } from "@/lib/stationSound";
+import { getUrlStory } from "@/lib/stories";
 
 const Atmosphere = dynamic(() => import("./Atmosphere"), { ssr: false });
 
@@ -80,8 +81,13 @@ function SoundIcon({ enabled }: { enabled: boolean }) {
 }
 
 export default function StationClient() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
+  return <StationView key={pathname} pathname={pathname} />;
+}
+
+function StationView({ pathname }: { pathname: string }) {
   const prefersReduced = useReducedMotion();
+  const story = getUrlStory(pathname);
 
   const [stage, setStage] = useState<PuzzleStage>("board");
   const [boardMessage, setBoardMessage] = useState<string | null>(null);
@@ -320,28 +326,38 @@ export default function StationClient() {
         <LanternOverlay lightsOn={lightsOn} lanternPos={lanternPos} />
       )}
 
-      {/* ── Typed-path display (above board) ──────────────────── */}
+      {/* ── Typed-path display & story ghost line (above board) ─ */}
       {pathname && pathname !== "/" && (
-        <p
-          className="font-mono text-xs text-center"
+        <div
           style={{
-            color: "var(--color-muted)",
-            letterSpacing: "0.06em",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "0.4rem",
           }}
         >
-          You tried to reach{" "}
-          <code
+          <p
+            className="font-mono text-xs text-center"
             style={{
-              color: "var(--color-accent)",
-              background: "rgba(255,92,97,0.08)",
-              padding: "0.1em 0.4em",
-              borderRadius: "2px",
-              wordBreak: "break-all",
+              color: "var(--color-muted)",
+              letterSpacing: "0.06em",
             }}
           >
-            {pathname}
-          </code>
-        </p>
+            You tried to reach{" "}
+            <code
+              style={{
+                color: "var(--color-accent)",
+                background: "rgba(255,92,97,0.08)",
+                padding: "0.1em 0.4em",
+                borderRadius: "2px",
+                wordBreak: "break-all",
+              }}
+            >
+              {pathname}
+            </code>
+          </p>
+          <p className="story-ghost-line">{story.userWrongMessage}</p>
+        </div>
       )}
 
       {/* ── Always-visible Home button + Sound & Lantern controls ─ */}

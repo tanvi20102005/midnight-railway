@@ -22,6 +22,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import StationClient from "@/components/StationClient";
+import StoryEyebrow from "@/components/StoryEyebrow";
 
 export const metadata: Metadata = {
   title: "404 — The Midnight Railway",
@@ -70,18 +71,24 @@ export default function NotFound() {
           width: "100%",
         }}
       >
-        {/* Platform label */}
-        <p
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.65rem",
-            letterSpacing: "0.22em",
-            textTransform: "uppercase",
-            color: "var(--color-muted)",
-          }}
+        {/* Platform / story label */}
+        <Suspense
+          fallback={
+            <p
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "0.7rem",
+                letterSpacing: "0.22em",
+                textTransform: "uppercase",
+                color: "var(--color-muted)",
+              }}
+            >
+              Departure Status · Platform 404
+            </p>
+          }
         >
-          Departure Status · Platform 404
-        </p>
+          <StoryEyebrow />
+        </Suspense>
 
         {/* Page heading — single h1 per page (SEO rule) */}
         <h1
